@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOG IN : BUSAN — NEXT PLAYER, YOU.</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070C;--ink:#EEF2F8;--sub:#8B94A6;--faint:#3A4252;--line:rgba(140,200,255,.14);
+  --cy:#38E1FF;--cy2:rgba(56,225,255,.16);--mg:#FF3D7F;
+  --glass:rgba(14,19,30,.62);
+  --sans:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+  --disp:"Space Grotesk","Pretendard Variable",sans-serif;
+  --mono:"JetBrains Mono","Pretendard Variable",Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;letter-spacing:-.02em}
+/* 배경: 원근 격자 바닥 + 그레인 + 비네트 */
+#grid{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.grain{position:fixed;inset:-50%;pointer-events:none;opacity:.06;z-index:30;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:gr 1.2s steps(4) infinite}
+@keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.6))}
+#stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0}
+/* 페이지 전환: 담백한 페이드만 */
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:96px 110px 96px;
+  opacity:0;pointer-events:none;transition:opacity .55s ease}
+.slide.active{opacity:1;pointer-events:auto}
+/* 상단 HUD */
+#hud{position:fixed;left:0;right:0;top:0;height:54px;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 34px;
+  font:500 13px var(--mono);letter-spacing:.12em;color:var(--sub);text-transform:uppercase}
+#hud b{color:var(--ink);font-weight:500}
+#hud .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cy);margin-right:10px;box-shadow:0 0 10px var(--cy);animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.25}}
+#bar{position:fixed;left:0;top:54px;height:1px;background:var(--cy);box-shadow:0 0 8px var(--cy);z-index:20;transition:width .7s var(--ease)}
+#barbg{position:fixed;left:0;right:0;top:54px;height:1px;background:var(--line);z-index:19}
+/* 문구 */
+.eyebrow{display:flex;align-items:center;gap:14px;font:500 15px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cy);margin-bottom:22px}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--cy)}
+h1{font-family:var(--disp);font-weight:500;font-size:138px;line-height:.95;letter-spacing:-.04em}
+h2{font-weight:600;font-size:60px;line-height:1.14;letter-spacing:-.045em}
+em{font-style:normal;color:var(--cy);text-shadow:0 0 28px rgba(56,225,255,.35)}
+.sub{font-size:24px;color:var(--sub);margin-top:18px;font-weight:400}
+.fine{font-size:15px;color:#6C7486;margin-top:28px;max-width:1200px;line-height:1.55}
+.left{align-items:flex-start;text-align:left}
+.left .eyebrow{justify-content:flex-start}
+/* 카드 */
+.tiles{display:grid;gap:20px;margin-top:46px;width:100%}
+.t2{grid-template-columns:repeat(2,1fr)}.t3{grid-template-columns:repeat(3,1fr)}.t4{grid-template-columns:repeat(4,1fr)}
+.tile{position:relative;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:6px;padding:28px 28px 30px;text-align:left;min-height:250px;overflow:hidden}
+.tile h3{font-size:27px;font-weight:600;letter-spacing:-.03em;margin:18px 0 10px}
+.tile p{font-size:19.5px;line-height:1.6;color:#B9C1CF}
+.tag{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:30px;padding:0 10px;border:1px solid rgba(56,225,255,.5);border-radius:3px;color:var(--cy);font:500 14px var(--mono);letter-spacing:.06em;background:rgba(56,225,255,.06)}
+.tag.mg{border-color:rgba(255,61,127,.6);color:var(--mg);background:rgba(255,61,127,.08)}
+.tag.mg::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mg);margin-right:7px;animation:bl 1.2s infinite}
+.num{font-family:var(--disp);font-size:62px;font-weight:500;letter-spacing:-.04em;line-height:1;margin:22px 0 10px;color:var(--ink)}
+.num.cy{color:var(--cy);text-shadow:0 0 30px rgba(56,225,255,.4)}
+/* HUD 모서리 */
+.hc::before,.hc::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;z-index:3}
+.hc::before{left:-1px;top:-1px;border-left:2px solid var(--cy);border-top:2px solid var(--cy)}
+.hc::after{right:-1px;bottom:-1px;border-right:2px solid var(--cy);border-bottom:2px solid var(--cy)}
+/* 카드 위 영상 */
+.mv{position:relative;margin:-28px -28px 0;height:150px;overflow:hidden;border-bottom:1px solid var(--line)}
+.mv video{width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(1.05) brightness(.8)}
+.mv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(10,14,22,.85))}
+.mv .cap{position:absolute;left:14px;top:12px;z-index:2;font:500 11px var(--mono);letter-spacing:.16em;color:#fff;opacity:.85}
+.mv + .tag{position:relative;margin-top:-16px;z-index:2;background:#0B111B}
+/* 행 */
+.rows{margin-top:40px;width:100%;display:flex;flex-direction:column;gap:12px}
+.row{position:relative;display:grid;column-gap:16px;grid-template-columns:86px 280px 1fr;align-items:center;background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:6px;padding:17px 28px 17px 22px;text-align:left}
+.row b{font-size:23px;font-weight:600}
+.row span{font-size:21px;color:#B9C1CF}
+.split .row span{font-size:18.5px}.split .row b{font-size:21px}
+.row.hl{border-color:rgba(56,225,255,.7);box-shadow:0 0 0 1px rgba(56,225,255,.35),0 0 40px -6px rgba(56,225,255,.45);background:rgba(10,40,60,.55)}
+.row.hl b{color:var(--cy)}
+/* 좌우 분할: 글 + 영상 패널 */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;width:100%;height:100%}
+.panel{position:relative;height:620px;border:1px solid var(--line);overflow:visible}
+.panel .in{position:absolute;inset:0;overflow:hidden}
+.panel video{width:100%;height:100%;object-fit:cover;filter:saturate(.9) contrast(1.05) brightness(.85)}
+.panel .in::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,7,12,.75),transparent 45%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+.panel .lab{position:absolute;left:18px;top:16px;z-index:4;font:500 12px var(--mono);letter-spacing:.16em;color:#fff;display:flex;align-items:center;gap:8px}
+.panel .lab::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mg);animation:bl 1.2s infinite}
+.panel .note{position:absolute;left:22px;right:22px;bottom:20px;z-index:4;text-align:left;font-size:20px;font-weight:500;line-height:1.45}
+.panel .note small{display:block;font:500 12px var(--mono);letter-spacing:.16em;color:var(--cy);margin-bottom:6px}
+/* 스캔선: 패널이 나타날 때 한 번 훑고 지나감 */
+.scan{position:absolute;left:0;right:0;top:0;height:2px;z-index:5;background:linear-gradient(90deg,transparent,var(--cy),transparent);box-shadow:0 0 18px var(--cy);opacity:0}
+.on .scan,.on.scan{animation:scan 1.6s var(--ease) .15s 1 forwards}
+@keyframes scan{0%{top:0;opacity:1}85%{opacity:1}100%{top:100%;opacity:0}}
+/* 전면 영상 배경 */
+.bgv{position:absolute;inset:-96px -110px;z-index:-1;overflow:hidden}
+.bgv video{width:100%;height:100%;object-fit:cover;filter:saturate(.85) brightness(.55)}
+.bgv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,12,.55),rgba(5,7,12,.2) 40%,rgba(5,7,12,.92)),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px)}
+.bgv.side::after{background:linear-gradient(90deg,rgba(5,7,12,.96) 30%,rgba(5,7,12,.55) 65%,rgba(5,7,12,.3)),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px)}
+/* 표 */
+.ledger{position:relative;background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:6px;padding:10px 28px;text-align:left}
+.ledger div{display:flex;justify-content:space-between;padding:12px 0;font-size:20px;border-bottom:1px solid rgba(255,255,255,.06);color:#C4CBD8}
+.ledger div span:last-child{font-family:var(--disp)}
+.ledger div:last-child{border:0}
+.ledger .sum{font-weight:600;color:var(--ink)}
+/* 퍼널 */
+.funnel{display:flex;align-items:center;gap:0;margin-top:30px;width:100%}
+.fstep{flex:1;position:relative;border:1px solid var(--line);background:var(--glass);padding:14px 10px 16px;text-align:center}
+.fstep p{font:500 14px var(--sans);letter-spacing:0;color:var(--sub)}
+.fstep .num{font-size:40px;margin:6px 0 0}
+.farr{width:34px;text-align:center;color:var(--cy);font-family:var(--mono)}
+/* 타임라인 */
+.tl{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;width:100%;margin-top:44px}
+.tl::before{content:"";position:absolute;left:0;right:0;top:15px;height:1px;background:var(--line)}
+.tl .fill{position:absolute;left:0;top:15px;height:1px;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width 2.2s var(--ease) .3s}
+.tl.on .fill{width:100%}
+.tl .st{position:relative;text-align:left;padding-top:42px}
+.tl .st::before{content:"";position:absolute;left:0;top:9px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:2px solid var(--cy);box-shadow:0 0 10px var(--cy)}
+.tl .d{font:500 22px var(--mono);color:var(--cy);letter-spacing:.04em}
+.tl h3{font-size:24px;font-weight:600;margin:10px 0 8px}
+.tl p{font-size:18px;line-height:1.55;color:#B9C1CF}
+/* 표지 */
+#cover h1 .glt{position:relative;display:inline-block}
+.coord{font:500 15px var(--sans);letter-spacing:.06em;color:var(--sub);margin-top:36px}
+.logo{display:inline-flex;align-items:center;gap:14px;font:500 14px var(--mono);letter-spacing:.24em;color:var(--cy);border:1px solid rgba(56,225,255,.45);padding:10px 18px;margin-bottom:34px;background:rgba(56,225,255,.05)}
+/* 글자 해독 효과용 */
+.dec{font-variant-ligatures:none}
+/* 마무리 */
+.statement{font-size:62px;font-weight:600;letter-spacing:-.04em;line-height:1.25}
+/* 단계 등장 (페이지 안 연출) */
+.a,.s{opacity:0;transform:translateY(18px);filter:blur(8px);transition:opacity .8s var(--ease),transform .9s var(--ease),filter .8s var(--ease)}
+.on{opacity:1!important;transform:none!important;filter:none!important}
+/* 조작부 */
+#ui{position:fixed;right:30px;bottom:24px;display:flex;align-items:center;gap:8px;z-index:20;font:500 13px var(--mono);color:var(--sub)}
+#ui button{font:500 13px var(--mono);letter-spacing:.1em;border:1px solid var(--line);border-radius:3px;padding:9px 16px;cursor:pointer;background:rgba(10,14,22,.7);color:var(--ink)}
+#ui #next{border-color:rgba(56,225,255,.5);color:var(--cy)}
+#ui button:disabled{opacity:.3;cursor:default}
+#credit{position:fixed;left:34px;bottom:28px;z-index:20;font:400 11px var(--mono);letter-spacing:.1em;color:#4A5262}
+/* 휴대폰: 세로로 들면 화면 전체를 90도 돌려 가로 크기로 보여 줌 */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+#root{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+#root.rot{transform-origin:0 0;transform:rotate(90deg)}
+#hint{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:40;font:500 12px var(--mono);letter-spacing:.12em;color:var(--ink);background:rgba(10,14,22,.8);border:1px solid var(--line);padding:9px 16px;border-radius:3px;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#hint.show{opacity:1}
+.touch #ui{right:16px;bottom:12px}.touch #ui button{padding:12px 18px}
+.touch #credit{left:16px;bottom:18px}
+</style>
+</head>
+<body>
+<div id="root">
+<canvas id="grid"></canvas>
+<div class="grain"></div><div class="vig"></div>
+<div id="hud"><div><span class="live"></span><b>LOG IN : BUSAN</b> &nbsp;/&nbsp; K-CONTENT ACADEMY</div><div id="sec">BUSINESS PLAN</div><div id="cnt">01 / 20</div></div>
+<div id="barbg"></div><div id="bar"></div>
+<div id="stage">
+
+<!-- 01 표지 : 광안대교 야경 전면 -->
+<section class="slide" id="cover" data-sec="Business Plan">
+  <div class="bgv"><video src="media/30082.mp4" poster="media/30082.jpg" muted loop playsinline></video></div>
+  <div class="logo s">● PLAYER CONNECTED</div>
+  <h1 class="s"><span class="dec" data-dec="LOG IN : BUSAN">LOG IN : BUSAN</span></h1>
+  <div class="s" style="font-family:var(--disp);font-size:40px;font-weight:400;margin-top:24px;letter-spacing:-.02em">Next player, <em>you.</em></div>
+  <p class="sub s">국내외 e스포츠 팬을 연결하는 부산형 교류 관광 서비스</p>
+  <p class="coord s">박준우 · 허정 &nbsp;|&nbsp; 부산대학교 &nbsp;|&nbsp; 2026.12</p>
+</section>
+
+<!-- 02 핵심 메시지 -->
+<section class="slide" data-sec="Why · 01">
+  <div class="split">
+    <div class="left" style="display:flex;flex-direction:column">
+      <div class="eyebrow a">Why · 01 핵심 메시지</div>
+      <h2 class="a">관람객에서 <em>플레이어</em>로,<br>관광에서 <em>교류</em>로</h2>
+      <p class="sub a">부산 여행 중 하루를 한국인과 해외 팬이<br>함께 플레이하는 경험으로 전환</p>
+      <div class="rows" style="margin-top:36px">
+        <div class="row s" style="grid-template-columns:64px 90px 1fr;padding:15px 22px"><span class="tag">01</span><b>메시지</b><span>게임으로 연결되는 사람, 경험으로 기억되는 부산.</span></div>
+        <div class="row s" style="grid-template-columns:64px 90px 1fr;padding:15px 22px"><span class="tag">02</span><b>미션</b><span>합리적인 가격과 팀 매칭으로 교류 진입장벽을 낮춘다.</span></div>
+        <div class="row s" style="grid-template-columns:64px 90px 1fr;padding:15px 22px"><span class="tag">03</span><b>비전</b><span>지역 구단·시설·관광업체를 잇는 e스포츠 체험 관광 브랜드.</span></div>
+      </div>
+    </div>
+    <div class="panel hc s"><div class="in"><video src="media/43524.mp4" poster="media/43524.jpg" muted loop playsinline></video></div><div class="scan"></div>
+      <div class="lab">CAM 01 · MIXED TEAM</div>
+      <div class="note"><small>PLAY TOGETHER</small>국적이 달라도 한 팀이 되는 하루</div></div>
+  </div>
+</section>
+
+<!-- 03 문제 정의 -->
+<section class="slide" data-sec="Why · 02">
+  <div class="split" style="grid-template-columns:.95fr 1.05fr">
+    <div class="panel hc s"><div class="in"><video src="media/9585.mp4" poster="media/9585.jpg" muted loop playsinline></video></div><div class="scan"></div>
+      <div class="lab">NOW · SPECTATOR</div>
+      <div class="note"><small>지금의 경험</small>보고 응원하는 데서 끝난다</div></div>
+    <div class="left" style="display:flex;flex-direction:column">
+      <div class="eyebrow a">Why · 02 문제 정의</div>
+      <h2 class="a">관람을 넘어 <em>직접 참여</em>하는<br>경험의 부족</h2>
+      <p class="sub a">개별 방문만으로는 교류와 경기 참여를 준비하기 어렵다</p>
+      <div class="rows" style="margin-top:34px">
+        <div class="row s" style="grid-template-columns:70px 150px 1fr"><span class="tag">!</span><b>경험의 한계</b><span>관람·시설 방문 중심, 직접 경기·현지 팬 교류 부족</span></div>
+        <div class="row s" style="grid-template-columns:70px 150px 1fr"><span class="tag">…</span><b>준비의 부담</b><span>팀원 모집, 언어, 정보 접근, 계정·일정 조율</span></div>
+        <div class="row s" style="grid-template-columns:70px 150px 1fr"><span class="tag">₩</span><b>가격의 부담</b><span>고가 패키지·기념품 필수 구매는 진입장벽</span></div>
+      </div>
+      <p class="fine s">고객 문제는 현재 사업 가설이며 설문·인터뷰로 검증 예정.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 왜 부산 : 부산 바다·도시 전면 -->
+<section class="slide left" data-sec="Why · 02">
+  <div class="bgv side"><video src="media/30163.mp4" poster="media/30163.jpg" muted loop playsinline></video></div>
+  <div class="eyebrow a">Why · 02 지역적 필요성</div>
+  <h2 class="a">왜 <em>부산</em>인가?</h2>
+  <p class="sub a">부산에 올 이유가 아니라, 부산에서 하루를 특별하게 보낼 이유</p>
+  <div class="tiles t3" style="max-width:1180px">
+    <div class="tile hc s"><span class="tag">STAY</span><div class="num cy" data-count>6.2일</div><p>외국인 관광객 평균 부산 체류 기간</p></div>
+    <div class="tile hc s"><span class="tag">4D+</span><div class="num cy" data-count>90.8%</div><p>4일 이상 체류 비율</p></div>
+    <div class="tile hc s"><span class="tag">LOCAL</span><div class="num" style="font-size:50px">지역 연계</div><p>부산 e스포츠 시설과 로컬 음식,<br>BNK FEARX 협업 추진</p></div>
+  </div>
+  <p class="fine s">체류 통계: 기존 사업계획서 인용(2024 부산 방문 관광객 실태조사, 외국인 1,060명). 제출 전 원문 재확인.</p>
+</section>
+
+<!-- 05 해결책 -->
+<section class="slide" data-sec="Why · 03">
+  <div class="split" style="grid-template-columns:1.1fr .9fr">
+    <div class="left" style="display:flex;flex-direction:column">
+      <div class="eyebrow a">Why · 03 해결책</div>
+      <h2 class="a">한 번의 예약으로<br><em>참여형 관광</em> 완성</h2>
+      <p class="sub a">고객의 불편을 서비스 설계로 해결</p>
+      <div class="rows">
+        <div class="row s" style="grid-template-columns:76px 190px 1fr"><span class="tag">5:5</span><b>교류 기회 부족</b><span>외국인 5 + 한국인 5 공개 모집, 혼합팀 경기</span></div>
+        <div class="row s" style="grid-template-columns:76px 190px 1fr"><span class="tag">Aa</span><b>팀원·언어 장벽</b><span>사전 매칭, 다국어 안내, 현장 진행</span></div>
+        <div class="row s" style="grid-template-columns:76px 190px 1fr"><span class="tag">1</span><b>개별 예약 부담</b><span>견학·식사·경기를 한 거점 중심 일정으로</span></div>
+        <div class="row s" style="grid-template-columns:76px 190px 1fr"><span class="tag">₩</span><b>가격 부담</b><span>5만 원대 프로그램 + 유니폼 선택형 구매·대여</span></div>
+      </div>
+    </div>
+    <div class="panel hc s"><div class="in"><video src="media/43538.mp4" poster="media/43538.jpg" muted loop playsinline></video></div><div class="scan"></div>
+      <div class="lab">CAM 02 · MATCH</div>
+      <div class="note"><small>SOLUTION</small>매칭·통역·진행을 우리가 맡는다</div></div>
+  </div>
+</section>
+
+<!-- 06 하루 일정 -->
+<section class="slide" data-sec="What · 04">
+  <div class="eyebrow a">What · 04 하루 일정</div>
+  <h2 class="a">지하철 대신 <em>밴</em>으로, 거점 중심의 하루</h2>
+  <p class="sub a">대여한 밴으로 거점 사이를 함께 이동해 참가자가 길을 찾을 일이 없다</p>
+    <div class="tiles t4" style="margin-top:18px">
+    <div class="tile hc s"><div class="mv"><video src="media/42039.mp4" poster="media/42039.jpg" muted loop playsinline></video><span class="cap">STEP 01</span></div><span class="tag">01</span><h3>집결·탑승</h3><p>지정 장소에서 밴 탑승<br>팀 매칭·계정 확인<br>다국어 오리엔테이션</p></div>
+    <div class="tile hc s"><div class="mv"><video src="media/30118.mp4" poster="media/30118.jpg" muted loop playsinline></video><span class="cap">STEP 02</span></div><span class="tag">02</span><h3>견학·식사</h3><p>밴으로 거점 이동<br>시설 견학·부산 로컬 음식<br>(선택·보조 콘텐츠)</p></div>
+    <div class="tile hc s" style="border-color:rgba(56,225,255,.55)"><div class="mv"><video src="media/43541.mp4" poster="media/43541.jpg" muted loop playsinline></video><span class="cap">STEP 03 · MAIN</span></div><span class="tag">03</span><h3>경기</h3><p>밴픽 대회형 5:5<br>캐스터 중계<br>선수 입장·팀 소개</p></div>
+    <div class="tile hc s"><div class="mv"><video src="media/18146.mp4" poster="media/18146.jpg" muted loop playsinline></video><span class="cap">STEP 04</span></div><span class="tag">04</span><h3>시상·귀가</h3><p>MVP 시상·매드무비<br>SNS 공유용 영상<br>밴으로 해산 장소 이동</p></div>
+  </div>
+  <p class="fine s">지하철 이동 없음. 회차마다 밴(승합차) 대여, 대여비는 견적 후 운영비에 반영. 장기적으로 전용 차량 보유·공항 연계. 시설·코스는 협의 예정.</p>
+</section>
+
+<!-- 07 킬링 콘텐츠 -->
+<section class="slide" data-sec="What · 04">
+  <div class="eyebrow a">What · 04 킬링 콘텐츠</div>
+  <h2 class="a">관광은 보조, 팬이 직접 뛰는 <em>대회</em>가 핵심</h2>
+  <p class="sub a">e스포츠 팬만 느낄 수 있는 순간을 일정의 중심에 둔다</p>
+  <div class="tiles t3">
+    <div class="tile hc s"><div class="mv" style="height:190px"><video src="media/51614.mp4" poster="media/51614.jpg" muted loop playsinline></video><span class="cap">ON AIR</span></div><span class="tag mg">LIVE</span><h3>캐스터 중계</h3><p>참가자 경기를 실제 중계처럼<br>선수 입장·팀 소개 연출<br>중계 영상은 매드무비로 제공</p></div>
+    <div class="tile hc s"><div class="mv" style="height:190px"><video src="media/51603.mp4" poster="media/51603.jpg" muted loop playsinline></video><span class="cap">BAN / PICK</span></div><span class="tag">B/P</span><h3>밴픽 대회형 경기</h3><p>대회 규칙의 밴픽 진행<br>혼합팀 5:5 토너먼트<br>우승팀 시상</p></div>
+    <div class="tile hc s"><div class="mv" style="height:190px"><video src="media/18146.mp4" poster="media/18146.jpg" muted loop playsinline></video><span class="cap">HIGHLIGHT</span></div><span class="tag">MVP</span><h3>MVP·매드무비</h3><p>MVP 시상<br>개인 하이라이트 매드무비<br>SNS 공유용 영상</p></div>
+  </div>
+  <p class="fine s">캐스터 섭외비는 현재 재무 계획에 미반영. 견적 확보 후 가격·원가에 반영. 계정·티어·미성년자 안전관리 사전 확인.</p>
+</section>
+
+<!-- 08 해외 벤치마크 -->
+<section class="slide" data-sec="What · 04">
+  <div class="eyebrow a">What · 04 가격 근거</div>
+  <h2 class="a">해외 프로스포츠 <em>팬 참여</em> 프로그램을 근거로</h2>
+  <p class="sub a">구성과 가격을 감이 아니라 비교 사례로 정한다</p>
+  <div class="rows" style="max-width:1240px">
+    <div class="row s"><span class="tag">1</span><b>조사 대상</b><span>해외 프로구단 스타디움 투어 · 팬 체험 데이 · 선수 만남 패키지</span></div>
+    <div class="row s"><span class="tag">2</span><b>비교 항목</b><span>구성(견학·체험·만남) · 소요 시간 · 1인 가격 · 단체 할인</span></div>
+    <div class="row s"><span class="tag">3</span><b>적용</b><span>항목별 가격대를 우리 구성에 대응해 59,000원 / 19,000원 타당성 점검</span></div>
+    <div class="row s"><span class="tag">4</span><b>검증</b><span>설문에서 해외 사례 가격과 우리 가격을 함께 보여 주고 지불 의향 비교</span></div>
+  </div>
+  <p class="fine s">사례별 실제 가격은 조사 진행 중. 확인 전 수치는 기재하지 않음.</p>
+</section>
+
+<!-- 09 경쟁력 -->
+<section class="slide" data-sec="What · 05">
+  <div class="eyebrow a">What · 05 경쟁력 · IP</div>
+  <h2 class="a">지역 네트워크와 운영 역량을 <em>자산</em>으로</h2>
+  <p class="sub a">특허보다 반복 운영 가능한 서비스와 브랜드 구축에 집중</p>
+  <div class="tiles t3">
+    <div class="tile hc s"><span class="tag">OP</span><h3>운영 자산</h3><p>다국어 안내<br>팀 매칭·안전 관리<br>민간 팬 커뮤니티 구축</p></div>
+    <div class="tile hc s"><span class="tag">LO</span><h3>지역 제휴</h3><p>BNK FEARX 협업 추진<br>시설·음식점 제휴<br>대학·게임 커뮤니티 연계</p></div>
+    <div class="tile hc s"><span class="tag">BR</span><h3>브랜드·데이터</h3><p>공용 대여 유니폼<br>구매용은 주문 제작<br>닉네임 마킹·재고 최소화</p></div>
+  </div>
+  <p class="fine s">구단 협업·로고 사용·수익 배분은 미확정이며 별도 허락 및 계약 필요.</p>
+</section>
+
+<!-- 10 성과 지표 -->
+<section class="slide" data-sec="What · 06">
+  <div class="eyebrow a">What · 06 성과 지표</div>
+  <h2 class="a">설문과 테스트로 <em>직접</em> 검증</h2>
+  <p class="sub a">실적과 목표를 구분하고, 비용·체험 데이터로 보완책을 정한다</p>
+  <div class="tiles t3">
+    <div class="tile hc s"><span class="tag">₩</span><h3>비용 데이터</h3><p>지불 의향 가격대<br>유니폼 대여·구매 의향<br>부모 결제 의향</p></div>
+    <div class="tile hc s"><span class="tag">★</span><h3>체험 데이터</h3><p>파일럿 1회(외국인 5 + 한국인 5)<br>콘텐츠별 만족도·추천 의향<br>설문 50명 · 인터뷰 10명 목표</p></div>
+    <div class="tile hc s"><span class="tag">%</span><h3>핵심 지표</h3><p>유료 예약 전환율<br>대여·구매율<br>회차별 손익</p></div>
+  </div>
+  <p class="fine s">설문·인터뷰·유료 운영 실적은 미확보. 목표는 제안치. 결과는 가격·구성 보완표로 정리.</p>
+</section>
+
+<!-- 11 시장 규모 -->
+<section class="slide" data-sec="Where · 07">
+  <div class="eyebrow a">Where · 07 시장 규모</div>
+  <h2 class="a">가까운 고객부터 검증하고 <em>확대</em></h2>
+  <p class="sub a">초기 유학생 실증 → 부산 방문 해외 팬과 국내 팬 공개 모집</p>
+  <div class="tiles t3">
+    <div class="tile hc s"><span class="tag">T</span><div class="num">TAM</div><p>국내외 e스포츠 체험 관광 잠재 고객<br>관광객·팬 규모 × 관심 비율</p></div>
+    <div class="tile hc s"><span class="tag">S</span><div class="num">SAM</div><p>부산 체류 해외 팬·국내 팬<br>부산 e스포츠 방문객 수 및 참여 가능 비율 조사</p></div>
+    <div class="tile hc s" style="border-color:rgba(56,225,255,.55)"><span class="tag">S</span><div class="num cy">SOM</div><p>3년 차 운영 가정<br>48회 × 10명 × 80% = 연 <b style="color:var(--cy)" data-count>384</b>명<br>(국내외 각 192명 가정)</p></div>
+  </div>
+  <p class="fine s">e스포츠 기반 부산 방문객 수 미확보. 관광 통계·행사 관람객 자료 및 자체 설문으로 검증 예정.</p>
+</section>
+
+<!-- 12 경쟁 환경 -->
+<section class="slide" data-sec="Where · 08">
+  <div class="eyebrow a">Where · 08 경쟁 환경</div>
+  <h2 class="a">경기 참여와 로컬 관광을 <em>하나로</em></h2>
+  <p class="sub a">대체재 유형 비교: 개별 상품 조사는 추가 진행</p>
+  <div class="rows" style="max-width:1240px">
+    <div class="row s"><span class="tag" style="opacity:.5">A</span><b>일반 관광상품</b><span>관광 편의성 → e스포츠 직접 참여로 차별화</span></div>
+    <div class="row s"><span class="tag" style="opacity:.5">B</span><b>개별 PC방 방문</b><span>자유도·가격 → 한·외국인 매칭과 진행 지원</span></div>
+    <div class="row s"><span class="tag" style="opacity:.5">C</span><b>경기 관람·팬 투어</b><span>관람 경험 → 직접 경기와 문화 교류</span></div>
+    <div class="row hl hc s"><span class="tag">L</span><b>LOG IN : BUSAN</b><span>로컬 관광 + 한·외국인 대회형 경기 + 선택형 유니폼</span></div>
+  </div>
+</section>
+
+<!-- 13 수익 모델 -->
+<section class="slide" data-sec="How much · 09">
+  <div class="eyebrow a">How much · 09 수익 모델</div>
+  <h2 class="a">가격은 낮게, 소비는 <em>선택형</em>으로</h2>
+  <p class="sub a">프로그램 참가비 + 유니폼 대여·판매 + 제휴 수수료</p>
+  <div class="tiles t4">
+    <div class="tile hc s"><span class="tag">✈</span><div class="num cy" style="font-size:46px" data-count>59,000원</div><h3 style="margin-top:6px">외국인 관광 프로그램</h3><p>견학 · 식사 · 경기</p></div>
+    <div class="tile hc s"><span class="tag">5:5</span><div class="num cy" style="font-size:46px" data-count>19,000원</div><h3 style="margin-top:6px">한국인 경기 프로그램</h3><p>친선경기 · 교류</p></div>
+    <div class="tile hc s"><span class="tag">R</span><div class="num" style="font-size:46px" data-count>10,000원</div><h3 style="margin-top:6px">유니폼 대여</h3><p>선택 사항</p></div>
+    <div class="tile hc s"><span class="tag">N</span><div class="num" style="font-size:46px" data-count>39,000원</div><h3 style="margin-top:6px">닉네임 마킹 유니폼 구매</h3><p>선택 사항</p></div>
+  </div>
+  <p class="fine s">유니폼 없이 일반 복장으로 참여 가능. 제휴 수수료율 및 상품 제작 단가는 협의 필요.</p>
+</section>
+
+<!-- 14 고객 확보 : 대학생 모집 구조 (피드백: 구체화) -->
+<section class="slide" data-sec="How much · 10">
+  <div class="eyebrow a">How much · 10 고객 확보 · 대학생 모집</div>
+  <h2 class="a">첫 10명은 <em>부산 대학생</em>에서 채운다</h2>
+  <p class="sub a">파일럿 회차는 부산 지역 대학의 한국인 학생 5명 + 외국인 유학생 5명으로 시작</p>
+  <div class="tiles t2" style="margin-top:36px">
+    <div class="tile hc s" style="min-height:0"><span class="tag">KR × 5</span><h3>한국인 대학생 <span style="font-size:18px;color:var(--sub);font-weight:400">· 경기 프로그램 19,000원</span></h3>
+      <p>① 교내 e스포츠·게임 동아리: 동아리 단위 팀 신청, 남는 인원은 예비 인원<br>② 대학 커뮤니티(에브리타임)·학과 단체방에 모집 글<br>③ 교내 포스터 + 신청 QR → 신청서가 사전 설문(티어·일정) 역할</p></div>
+    <div class="tile hc s" style="min-height:0"><span class="tag">GLOBAL × 5</span><h3>외국인 유학생 <span style="font-size:18px;color:var(--sub);font-weight:400">· 관광 프로그램 59,000원</span></h3>
+      <p>① 대학 국제교류 부서·유학생회에 안내 협조 요청<br>② 언어교환·버디 프로그램 참여 학생 대상 안내<br>③ 영어 SNS 모집 글 + 해외 팬 커뮤니티 공유</p></div>
+  </div>
+  <div class="funnel s">
+    <div class="fstep"><p>SNS·교내 노출</p><div class="num" data-count>1,000</div></div><div class="farr">→</div>
+    <div class="fstep"><p>관심</p><div class="num" data-count>100</div></div><div class="farr">→</div>
+    <div class="fstep"><p>신청</p><div class="num" data-count>20</div></div><div class="farr">→</div>
+    <div class="fstep hc" style="border-color:rgba(56,225,255,.6)"><p>확정</p><div class="num cy" data-count>10</div></div>
+  </div>
+  <p class="fine s">모집 채널·협조처는 제안안이며 협의 전. 퍼널은 목표 가정이며 실적 아님. 보완 인원 할인·무료 참여 시 매출 감소 반영.</p>
+</section>
+
+<!-- 15 대학생 모집 실행안 (신규) : 캠퍼스 영상 배경 -->
+<section class="slide left" data-sec="How much · 10">
+  <div class="bgv side"><video src="media/4503.mp4" poster="media/4503.jpg" muted loop playsinline></video></div>
+  <div class="eyebrow a">How much · 10 대학생 모집 실행안</div>
+  <h2 class="a">D-30부터 거꾸로 짠 <em>모집 일정</em></h2>
+  <p class="sub a">회차마다 같은 순서로 돌려 채널별 신청 수를 기록하고, 잘 되는 채널에 집중</p>
+  <div class="tl a">
+    <div class="fill"></div>
+    <div class="st"><div class="d">D-30</div><h3>모집 공지</h3><p>동아리·커뮤니티·유학생회에<br>모집 글과 포스터 배포</p></div>
+    <div class="st"><div class="d">D-14</div><h3>신청 마감</h3><p>신청서로 티어·언어·일정 확인<br>정원 2배(20명) 신청 목표</p></div>
+    <div class="st"><div class="d">D-7</div><h3>팀 매칭 확정</h3><p>국내 5 + 외국인 5 혼합팀 구성<br>참가자 단체방 개설</p></div>
+    <div class="st"><div class="d">D-1</div><h3>리마인드</h3><p>집결 장소·밴 시간 안내<br>불참 시 예비 인원 투입</p></div>
+  </div>
+  <div class="tiles t3" style="margin-top:40px;max-width:1260px">
+    <div class="tile hc s" style="min-height:0;padding:22px 24px"><span class="tag">WHY</span><p style="margin-top:12px"><b style="color:var(--ink)">대회 경험</b> · 캐스터 중계와 밴픽, 일반 PC방에선 못 하는 경기</p></div>
+    <div class="tile hc s" style="min-height:0;padding:22px 24px"><span class="tag">SNS</span><p style="margin-top:12px"><b style="color:var(--ink)">공유할 거리</b> · MVP 시상·매드무비로 학생이 직접 홍보</p></div>
+    <div class="tile hc s" style="min-height:0;padding:22px 24px"><span class="tag">GLOBAL</span><p style="margin-top:12px"><b style="color:var(--ink)">외국인 친구</b> · 유학생과 한 팀으로 뛰는 교류 경험</p></div>
+  </div>
+  <p class="fine s">일정·채널·참여 동기는 1차 제안이며 팀 협의와 학교·동아리 협조 확인 후 확정.</p>
+</section>
+
+<!-- 16 운영 리스크 -->
+<section class="slide" data-sec="How much · 10">
+  <div class="eyebrow a">How much · 10 운영 리스크</div>
+  <h2 class="a">10명이 모이지 않아도 <em>운영</em>하는 구조</h2>
+  <p class="sub a">유료 고객 공개 모집을 우선하고, 부족한 인원은 예비 인력으로 보완</p>
+  <div class="tiles t3">
+    <div class="tile hc s" style="border-color:rgba(56,225,255,.55)"><span class="tag">10</span><div class="num cy">10명</div><p>정규 5:5 대회형 경기<br>외국인 5명 + 한국인 5명<br>혼합팀 · MVP 시상</p></div>
+    <div class="tile hc s"><span class="tag">5</span><div class="num">5~9명</div><p>동아리·동호회 예비 인원<br>운영진 참여 또는 소규모 전환<br>참가자 사전 동의</p></div>
+    <div class="tile hc s"><span class="tag">2</span><div class="num">2~4명</div><p>운영진과 함께 게임<br>소규모 교류·미니게임<br>축소 일정 및 별도 원가 검증</p></div>
+  </div>
+  <p class="fine s">소인원 운영은 실증 대안이며 가격·최소 인원·손익은 파일럿 검증 후 확정. 불가 시 일정 변경 또는 환불.</p>
+</section>
+
+<!-- 17 재무 계획 -->
+<section class="slide" data-sec="How much · 11">
+  <div class="eyebrow a">How much · 11 재무 계획</div>
+  <h2 class="a">회차당 예상 운영 잔액 <em>22.2만 원</em></h2>
+  <p class="sub a">10명 만석 / 대여 5명 · 구매 3명 / 단위: 원</p>
+  <div class="tiles t3" style="align-items:start;margin-top:40px">
+    <div class="ledger hc s">
+      <div><span>외국인 5명</span><span>295,000</span></div>
+      <div><span>한국인 5명</span><span>95,000</span></div>
+      <div><span>유니폼 대여 5명</span><span>50,000</span></div>
+      <div><span>유니폼 구매 3명</span><span>117,000</span></div>
+      <div><span>제휴 수수료</span><span>20,000</span></div>
+      <div class="sum"><span>총매출</span><span data-count>577,000</span></div>
+    </div>
+    <div class="ledger hc s">
+      <div><span>기본 운영비</span><span>300,000</span></div>
+      <div><span>유니폼 제작비</span><span>45,000</span></div>
+      <div><span>세탁·감가 비용</span><span>10,000</span></div>
+      <div class="sum"><span>총비용</span><span data-count>355,000</span></div>
+    </div>
+    <div class="tile hc s" style="min-height:0;border-color:rgba(56,225,255,.55)"><span class="tag">=</span><p style="margin-top:18px;color:var(--sub)">기타 비용 차감 전 운영 잔액</p><div class="num cy" style="font-size:54px" data-count>222,000원</div><p style="font-family:var(--disp);font-size:28px;color:var(--cy)" data-count>38.5%</p></div>
+  </div>
+  <p class="fine s">기본 참가비 390,000원 − 목표 기본 운영비 300,000원 = 90,000원. 비용·판매량·수수료는 가정. 세금·보험·결제·마케팅, 밴 대여비·캐스터 섭외비 미반영. 순이익 아님.</p>
+</section>
+
+<!-- 18 손익 민감도 -->
+<section class="slide" data-sec="How much · 11">
+  <div class="eyebrow a">How much · 11 손익 민감도</div>
+  <h2 class="a">추가 판매 없이도 <em>운영</em>할 수 있는가</h2>
+  <p class="sub a">정규 회차 기본 참가비 기준 | 인원 감소 시 비용 상한을 재설정</p>
+  <div class="tiles t3">
+    <div class="tile hc s" style="border-color:rgba(56,225,255,.55)"><span class="tag">10</span><div class="num cy" style="font-size:42px">10명 / 39만 원</div><p>외국인 5 + 한국인 5<br>목표 기본비 30만 원<br>잔액 9만 원</p></div>
+    <div class="tile hc s"><span class="tag">6</span><div class="num" style="font-size:42px">6명 / 23.4만 원</div><p>외국인 3 + 한국인 3<br>손익분기 비용 23.4만 원<br>축소 운영 필요</p></div>
+    <div class="tile hc s"><span class="tag">2</span><div class="num" style="font-size:42px">2~4명 / 검증</div><p>외국인 1~2 + 한국인 1~2<br>기존 단가 기준 7.8~15.6만 원<br>별도 원가·가격 검증</p></div>
+  </div>
+  <p class="fine s">추가 판매·제휴 수익 제외. 소인원 매출은 기존 단가 적용 예시이며 실제 운영 가능성은 미검증.</p>
+</section>
+
+<!-- 19 로드맵 -->
+<section class="slide" data-sec="When · 12">
+  <div class="eyebrow a">When · 12 성장 전략 · 로드맵</div>
+  <h2 class="a">단일 관광상품에서 <em>전문 브랜드</em>로</h2>
+  <p class="sub a">저가 진입 상품을 발판으로 고부가가치 상품 확장</p>
+  <div class="tl a">
+    <div class="fill"></div>
+    <div class="st"><div class="d">PHASE 01</div><h3>검증</h3><p>유학생·국내 팬 수요조사<br>파일럿 운영<br>시설 견적 확보</p></div>
+    <div class="st"><div class="d">PHASE 02</div><h3>출시</h3><p>국내외 공개 모집<br>클룩 등 글로벌 플랫폼<br>입점 추진</p></div>
+    <div class="st"><div class="d">PHASE 03</div><h3>확대</h3><p>구단 협업 굿즈<br>제휴 수익·해외 단체<br>여행사 연계</p></div>
+    <div class="st"><div class="d">PHASE 04</div><h3>고도화</h3><p>선수·코치 코칭 프로그램<br>전용 차량 보유·공항 연계<br>고부가 단체 상품</p></div>
+  </div>
+  <p class="fine s" style="margin-top:46px">선수·코치 코칭은 구단 협업이 성사된 뒤 추가할 고부가 상품. 하이엔드 상품은 장기 확장 방향이며 현재 가격표에는 포함하지 않음.</p>
+</section>
+
+<!-- 20 팀 -->
+<section class="slide" data-sec="Who · 13">
+  <div class="eyebrow a">Who · 13 팀 역량</div>
+  <h2 class="a">외국어 역량과 <em>지역 네트워크</em>를 활용</h2>
+  <p class="sub a">팀원 역할 제안 / 실제 분담은 협의 후 확정</p>
+  <div class="tiles t2" style="max-width:1100px">
+    <div class="tile hc s"><span class="tag">PLAYER 1 · EN</span><h3>박준우</h3><p style="color:var(--sub)">부산대학교 영어영문학과</p><p style="margin-top:14px">사업 기획 및 수익 모델<br>해외 고객 커뮤니케이션<br>마케팅 기획</p></div>
+    <div class="tile hc s"><span class="tag">PLAYER 2 · DE</span><h3>허정</h3><p style="color:var(--sub)">부산대학교 독어독문학과</p><p style="margin-top:14px">프로그램 운영 기획<br>대외 협력<br>참가자 모집 및 관리</p></div>
+  </div>
+</section>
+
+<!-- 21 마무리 : 부산 야간 도로 -->
+<section class="slide" data-sec="Thank you">
+  <div class="bgv"><video src="media/28683.mp4" poster="media/28683.jpg" muted loop playsinline></video></div>
+  <div class="statement a">게임으로 연결되는 <em>사람,</em></div>
+  <div class="statement s">경험으로 기억되는 <em>부산.</em></div>
+  <div class="s" style="font-family:var(--disp);font-size:36px;font-weight:400;margin-top:40px">Next player, <em>you.</em></div>
+  <p class="coord s">THANK YOU · LOG IN : BUSAN · 박준우 · 허정</p>
+</section>
+
+</div>
+
+<div id="credit">VIDEO · MIXKIT FREE LICENSE</div>
+<div id="ui"><button id="prev">PREV</button><button id="next">NEXT →</button></div>
+<div id="hint">TAP ▸ 다음 &nbsp;·&nbsp; 왼쪽 TAP ▸ 이전</div>
+</div>
+
+<script>
+const stage=document.getElementById('stage'),slides=[...document.querySelectorAll('.slide')];
+const N=slides.length,pad=n=>String(n).padStart(2,'0');
+/* 휴대폰 대응: 터치 기기에서 세로로 들면 #root 를 90도 돌린다 */
+const root=document.getElementById('root');
+const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+if(TOUCH)document.documentElement.classList.add('touch');
+let ROT=false;
+function VW(){return ROT?innerHeight:innerWidth}function VH(){return ROT?innerWidth:innerHeight}
+function layout(){ROT=TOUCH&&innerHeight>innerWidth;root.classList.toggle('rot',ROT);
+  if(ROT){root.style.width=innerHeight+'px';root.style.height=innerWidth+'px';root.style.left=innerWidth+'px';}
+  else{root.style.width=root.style.height='';root.style.left='0';}}
+function fit(){layout();const k=Math.min(VW()/1600,VH()/900);stage.style.transform=`translate(${-800*k}px,${-450*k}px) scale(${k})`;}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));fit();
+/* 영상: 휴대폰 자동재생 조건(무음·화면 안 재생) 확실히 */
+document.querySelectorAll('video').forEach(v=>{v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('preload','metadata');});
+
+/* 배경: 천천히 흐르는 원근 격자 + 떠다니는 점 */
+const cv=document.getElementById('grid'),cx=cv.getContext('2d');let W,H,t0=performance.now();
+const dots=[...Array(60)].map(()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.4+.3,v:Math.random()*.00006+.00002}));
+function rs(){fit();W=cv.width=VW()*devicePixelRatio;H=cv.height=VH()*devicePixelRatio;}addEventListener('resize',rs);rs();
+function draw(now){const t=(now-t0)/1000;cx.clearRect(0,0,W,H);
+  const hz=H*.62,cxm=W/2;cx.lineWidth=1*devicePixelRatio;
+  for(let i=-24;i<=24;i++){const g=cx.createLinearGradient(0,hz,0,H);g.addColorStop(0,'rgba(56,225,255,0)');g.addColorStop(1,'rgba(56,225,255,.16)');cx.strokeStyle=g;
+    cx.beginPath();cx.moveTo(cxm+i*W*.012,hz);cx.lineTo(cxm+i*W*.12,H);cx.stroke();}
+  const off=(t*.08)%1;
+  for(let j=0;j<14;j++){const p=Math.pow((j+off)/14,2.2),y=hz+(H-hz)*p;cx.strokeStyle=`rgba(56,225,255,${.03+p*.14})`;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
+  const hg=cx.createLinearGradient(0,hz-60*devicePixelRatio,0,hz+4);hg.addColorStop(0,'rgba(56,225,255,0)');hg.addColorStop(1,'rgba(56,225,255,.10)');cx.fillStyle=hg;cx.fillRect(0,hz-60*devicePixelRatio,W,64*devicePixelRatio);
+  dots.forEach(d=>{d.y-=d.v*16;if(d.y<0)d.y=1;cx.fillStyle=`rgba(160,230,255,${.25+.25*Math.sin(t+d.x*9)})`;cx.beginPath();cx.arc(d.x*W,d.y*hz,d.s*devicePixelRatio,0,7);cx.fill();});
+  requestAnimationFrame(draw);}
+requestAnimationFrame(draw);
+
+/* 숫자 카운트업: 글자 속 숫자를 0부터 올림(형식 유지) */
+function countUp(el){if(!el.dataset.orig)el.dataset.orig=el.textContent;const s=el.dataset.orig,m=s.match(/[\d,]+(\.\d+)?/);if(!m)return;
+  const raw=m[0],dec=(raw.split('.')[1]||'').length,to=parseFloat(raw.replace(/,/g,'')),comma=raw.includes(','),t1=performance.now(),dur=1300;
+  (function step(now){const p=Math.min(1,(now-t1)/dur),e=1-Math.pow(1-p,3),v=to*e;
+    let txt=dec?v.toFixed(dec):Math.round(v).toString();if(comma)txt=Number(txt).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+    el.textContent=s.replace(raw,txt);if(p<1)requestAnimationFrame(step);})(t1);}
+
+/* 표지 제목 글자 해독 효과 */
+function decode(el){const fin=el.dataset.dec,ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@';let f=0;
+  const iv=setInterval(()=>{f++;el.textContent=[...fin].map((c,i)=>c===' '||c===':'?c:(i<f/2?c:ch[Math.random()*ch.length|0])).join('');if(f/2>=fin.length){clearInterval(iv);el.textContent=fin;}},40);}
+
+let cur=0,busy=false,timers=[];
+const parts=i=>[...slides[i].querySelectorAll('.a,.s')];
+function media(i){slides.forEach((s,n)=>s.querySelectorAll('video').forEach(v=>{if(n===i){v.currentTime=0;v.play().catch(()=>{});}else v.pause();}));}
+function show(i,delay){timers.forEach(clearTimeout);timers=[];
+  parts(i).forEach((e,n)=>timers.push(setTimeout(()=>{e.classList.add('on');
+    e.querySelectorAll('[data-count]').forEach(countUp);if(e.hasAttribute('data-count'))countUp(e);
+    e.querySelectorAll('[data-dec]').forEach(decode);},delay+n*120)));}
+function ui(){document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===N-1;
+  document.getElementById('cnt').textContent=pad(cur+1)+' / '+pad(N);
+  document.getElementById('sec').textContent=slides[cur].dataset.sec||'';
+  document.getElementById('bar').style.width=((cur+1)/N*100)+'%';}
+function go(to){parts(to).forEach(e=>e.classList.remove('on'));
+  slides.forEach((s,i)=>s.classList.toggle('active',i===to));
+  cur=to;media(to);show(to,250);busy=true;setTimeout(()=>busy=false,450);ui();}
+function next(){if(!busy&&cur<N-1)go(cur+1);}function prev(){if(!busy&&cur>0)go(cur-1);}
+document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','Enter','PageDown'].includes(e.key)){e.preventDefault();next();}
+  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();prev();}
+  if(e.key==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+const h=parseInt(location.hash.slice(1));go(h>0&&h<=N?h-1:0);
+/* 터치: 탭(오른쪽=다음, 왼쪽 35%=이전), 좌우 밀기. 첫 터치 때 영상 재생 재시도 */
+if(TOUCH){let sx=0,sy=0,kicked=false;
+  const hint=document.getElementById('hint');setTimeout(()=>hint.classList.add('show'),900);setTimeout(()=>hint.classList.remove('show'),4500);
+  root.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+    if(!kicked){kicked=true;slides[cur].querySelectorAll('video').forEach(v=>v.play().catch(()=>{}));}},{passive:true});
+  root.addEventListener('touchend',e=>{if(e.target.closest('button'))return;const t=e.changedTouches[0];
+    let dx=t.clientX-sx,dy=t.clientY-sy,x=t.clientX;if(ROT){dx=t.clientY-sy;dy=-(t.clientX-sx);x=t.clientY;}
+    if(Math.abs(dx)<12&&Math.abs(dy)<12){x<VW()*.35?prev():next();}
+    else if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();}},{passive:true});}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)media(cur);});
+</script>
+</body>
+</html>
